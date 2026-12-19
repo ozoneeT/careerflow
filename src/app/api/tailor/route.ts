@@ -34,6 +34,7 @@ export async function POST(request: Request) {
   const company = typeof body.company === "string" ? body.company.trim() : "";
   const jobDescription = typeof body.jobDescription === "string" ? body.jobDescription.trim() : "";
   const resumeId = typeof body.resumeId === "string" ? body.resumeId : "";
+  const pageTarget = [1, 2, 3].includes(Number(body.pageTarget)) ? Number(body.pageTarget) : 2;
   if (body.consent !== true) return NextResponse.json({ error: "Confirm that your CV and job description may be sent to OpenAI for this request." }, { status: 400 });
   if (!title || !company || !jobDescription || !resumeId) return NextResponse.json({ error: "Add the role title, company, job description, and choose an extracted CV." }, { status: 400 });
   if (title.length > 160 || company.length > 160 || jobDescription.length > 30_000) return NextResponse.json({ error: "The job description or role details are too long." }, { status: 400 });
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
     const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
     const response = await openai.responses.create({
       model: process.env.OPENAI_MODEL || "gpt-6.2-sol",
-      instructions: systemInstructions,
+      instructions: `${systemInstructions} Target a ${pageTarget}-page resume. Keep the resume concise enough to fit that length: roughly ${pageTarget === 1 ? "400–500" : pageTarget === 2 ? "700–850" : "1000–1200"} words including headings. Prioritize relevant evidence and remove less relevant detail as needed. Never shrink the font or omit essential facts merely to hit a page count.`,
       input: `JOB TITLE: ${title}\nCOMPANY: ${company}\n\nJOB DESCRIPTION:\n${jobDescription}\n\nUSER'S CV (the only source of user facts):\n${resume.extracted_text.slice(0, 70_000)}`,
       tools: [{
         type: "function",
@@ -122,7 +123,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: `The role and analysis were saved, but Supabase couldn’t save the cover letter (${letterError.code || "database error"}).`, stage, applicationId }, { status: 500 });
     }
 
-    return NextResponse.json({ applicationId: application.id, result });
+    return NextResponse.json({ applicationId: application.id, result, pageTarget });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Careerflow couldn’t prepare these drafts right now.";
     console.error("Careerflow tailoring request failed", { stage, message });

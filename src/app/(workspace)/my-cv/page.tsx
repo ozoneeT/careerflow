@@ -2,6 +2,7 @@ import { FileText, ShieldCheck } from "lucide-react";
 import { PageHeading } from "@/components/app-shell";
 import { CvUpload } from "@/components/cv-upload";
 import { CvExtractButton } from "@/components/cv-extract-button";
+import { CvDeleteButton } from "@/components/cv-delete-button";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function MyCvPage() {
@@ -12,5 +13,5 @@ export default async function MyCvPage() {
 }
 
 function ResumeRow({ resume, current }: { resume: { id: string; file_name: string; size_bytes: number; created_at: string; parse_status: string; extracted_text?: string | null }; current: boolean }) {
-  return <div className="application-row"><div className="company-avatar"><FileText size={15}/></div><div className="row-info"><strong>{resume.file_name}</strong><span>Uploaded {new Date(resume.created_at).toLocaleDateString()} · {(resume.size_bytes / 1024 / 1024).toFixed(1)} MB · {resume.parse_status === "ready" ? "Text ready" : resume.parse_status === "failed" ? "Text extraction needs retry" : "Text extraction pending"}</span></div><div className="resume-row-actions"><span className={`status-badge${current ? " current-badge" : " previous-badge"}`}>{current ? "Current" : "Previous"}</span>{resume.parse_status !== "ready" && <CvExtractButton resumeId={resume.id}/>}</div></div>;
+  return <div className="application-row"><div className="company-avatar"><FileText size={15}/></div><div className="row-info"><strong>{resume.file_name}</strong><span>Uploaded {new Date(resume.created_at).toLocaleDateString()} · {(resume.size_bytes / 1024 / 1024).toFixed(1)} MB · {resume.parse_status === "ready" ? "Text ready" : resume.parse_status === "failed" ? "Text extraction needs retry" : "Text extraction pending"}</span></div><div className="resume-row-actions"><span className={`status-badge${current ? " current-badge" : " previous-badge"}`}>{current ? "Current" : "Previous"}</span>{resume.parse_status !== "ready" && <CvExtractButton resumeId={resume.id}/>}<CvDeleteButton resumeId={resume.id} fileName={resume.file_name}/></div></div>;
 }

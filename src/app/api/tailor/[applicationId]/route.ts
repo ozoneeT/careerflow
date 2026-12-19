@@ -18,3 +18,16 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   if (letterError) return NextResponse.json({ error: "Could not save the cover letter draft." }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
+
+
+export async function DELETE(_request: Request, { params }: RouteContext) {
+  const { applicationId } = await params;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Sign in to delete this application." }, { status: 401 });
+  const { data: application } = await supabase.from("applications").select("id").eq("id", applicationId).single();
+  if (!application) return NextResponse.json({ error: "Application not found." }, { status: 404 });
+  const { error } = await supabase.from("applications").delete().eq("id", applicationId);
+  if (error) return NextResponse.json({ error: "Could not delete this application and its drafts." }, { status: 500 });
+  return NextResponse.json({ ok: true });
+}

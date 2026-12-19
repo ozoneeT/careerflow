@@ -49,3 +49,24 @@ export async function POST(_request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: message }, { status: 422 });
   }
 }
+
+
+export async function DELETE(_request: Request, { params }: RouteContext) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Sign in to delete this CV." }, { status: 401 });
+
+  const { data: resume, error: lookupError } = await supabase.from("resumes").select("id, object_path, is_current").eq("id", id).single();
+  if (lookupError || !resume) return NextResponse.json({ error: "CV not found." }, { status: 404 });
+  const { error: storageError } = await supabase.storage.from("resumes").remove([resume.object_path]);
+  if (storageError) return NextResponse.json({ error: "Could not remove the stored CV. Please try again." }, { status: 500 });
+  const { error: deleteError } = await supabase.from("resumes").delete().eq("id", id);
+  if (deleteError) return NextResponse.json({ error: "The file was removed, but its CV record could not be deleted. Refresh and try again." }, { status: 500 });
+
+  if (resume.is_current) {
+    const { data: nextResume } = await supabase.from("resumes").select("id").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (nextResume) await supabase.from("resumes").update({ is_current: true }).eq("id", nextResume.id);
+  }
+  return NextResponse.json({ ok: true });
+}
