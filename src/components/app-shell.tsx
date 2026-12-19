@@ -3,10 +3,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { BriefcaseBusiness, FileText, LayoutDashboard, LogOut, Settings, Sparkles, Plus, Bell } from "lucide-react";
+import { BriefcaseBusiness, FileText, LayoutDashboard, LogOut, Settings, Sparkles, Plus, Bell, WandSparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 const nav = [
+  { href: "/tailor", label: "Tailor for a role", icon: WandSparkles },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/applications", label: "Applications", icon: BriefcaseBusiness },
   { href: "/my-cv", label: "My CV", icon: FileText },
@@ -22,7 +23,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <Link href="/dashboard" className="wordmark" aria-label="Careerflow dashboard"><Image src="/careerflow-logo.svg" alt="Careerflow" width={156} height={40} priority /></Link>
+      <Link href="/tailor" className="wordmark" aria-label="Careerflow tailoring workspace"><Image src="/careerflow-logo.svg" alt="Careerflow" width={156} height={40} priority /></Link>
       <div className="side-label">Workspace</div>
       <nav className="side-nav" aria-label="Workspace navigation">
         {nav.map(({ href, label, icon: Icon }) => <Link key={href} href={href} className={pathname === href ? "active" : ""}><Icon size={17} />{label}</Link>)}

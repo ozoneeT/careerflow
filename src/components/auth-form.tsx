@@ -26,11 +26,11 @@ export function AuthForm({ mode }: Props) {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
         if (error) throw error;
         if (!data.session) { setSuccess(true); setMessage("Check your email to confirm your account, then come back here to sign in."); }
-        else router.push("/dashboard");
+        else router.push("/tailor");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        router.push("/dashboard");
+        router.push("/tailor");
       }
       router.refresh();
     } catch (error) {

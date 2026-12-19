@@ -15,7 +15,7 @@ export default function HomePage() {
       <section className="welcome-hero">
         <div className="eyebrow"><span className="status-dot" /> YOUR JOB SEARCH, IN MOTION</div>
         <h1>Make your next move<br /><span>feel more manageable.</span></h1>
-        <p>Keep your applications organized and prepare for each role in one calm, focused workspace.</p>
+        <p>Tailor your resume and cover letter to each role using your real experience, then keep every application organized.</p>
         <div className="hero-actions">
           <Link href="/signup" className="button button-primary">Get started <ArrowRight size={18} /></Link>
           <Link href="/login" className="button button-secondary">I already have an account</Link>

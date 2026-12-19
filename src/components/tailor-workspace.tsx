@@ -1,0 +1,87 @@
+"use client";
+
+import Link from "next/link";
+import { FormEvent, useState } from "react";
+import { ArrowRight, Check, Copy, FileText, Save, Sparkles, WandSparkles } from "lucide-react";
+
+type ResumeOption = { id: string; file_name: string; parse_status: string };
+export type Requirement = { requirement: string; importance: "essential" | "preferred"; fit: "strong" | "partial" | "gap"; evidence: string; suggestion: string };
+export type Result = { summary: string; requirements: Requirement[]; tailoredResume: string; coverLetter: string; supportingEvidence: string[] };
+type Generated = { applicationId: string; result: Result };
+
+export function TailorWorkspace({ resumes }: { resumes: ResumeOption[] }) {
+  const [generated, setGenerated] = useState<Generated | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setGenerated(null);
+    const form = new FormData(event.currentTarget);
+    try {
+      const response = await fetch("/api/tailor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
+        title: form.get("title"), company: form.get("company"), jobDescription: form.get("jobDescription"), resumeId: form.get("resumeId"), consent: form.get("consent") === "on",
+      }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not prepare this application.");
+      setGenerated(data as Generated);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not prepare this application."); }
+    finally { setBusy(false); }
+  }
+
+  if (!resumes.length) return <section className="placeholder-panel tailor-empty"><span className="stat-icon" style={{margin:"0 auto 14px",width:46,height:46}}><FileText size={20}/></span><h2>Upload a CV to get started</h2><p>Careerflow needs readable CV text before it can compare your experience with a role and prepare tailored drafts.</p><Link href="/my-cv" className="button button-primary button-small-main">Go to My CV <ArrowRight size={15}/></Link></section>;
+
+  return <div className="tailor-layout">
+    <section className="panel tailor-form-panel">
+      <div className="tailor-form-title"><span className="tailor-icon"><WandSparkles size={18}/></span><div><h2>Start with a job description</h2><p>We’ll compare it with your CV and prepare role-specific drafts.</p></div></div>
+      {error && <p className="form-message" role="alert">{error}</p>}
+      <form onSubmit={submit}>
+        <div className="field"><label htmlFor="resumeId">Base CV</label><select id="resumeId" name="resumeId" required defaultValue={resumes[0].id} className="form-select">{resumes.map((resume) => <option key={resume.id} value={resume.id}>{resume.file_name}</option>)}</select></div>
+        <div className="form-row"><div className="field"><label htmlFor="title">Job title</label><input id="title" name="title" placeholder="e.g. Product Designer" maxLength={160} required/></div><div className="field"><label htmlFor="company">Company</label><input id="company" name="company" placeholder="e.g. Northstar Studio" maxLength={160} required/></div></div>
+        <div className="field"><label htmlFor="jobDescription">Job description</label><textarea id="jobDescription" name="jobDescription" placeholder="Paste the full job description here…" rows={10} maxLength={30000} required/></div>
+        <label className="consent-row"><input type="checkbox" name="consent" required/><span>I understand the selected CV text and job description will be sent to OpenAI to prepare these drafts.</span></label>
+        <button className="button button-primary tailor-submit" type="submit" disabled={busy}>{busy ? <><span className="button-spinner"/> Reading the role and tailoring…</> : <>Tailor my application <ArrowRight size={17}/></>}</button>
+        <p className="grounding-note"><Sparkles size={14}/> Your drafts use your CV as their source. Gaps stay visible; experience is never invented.</p>
+      </form>
+    </section>
+    {generated ? <TailoringEditor key={generated.applicationId} applicationId={generated.applicationId} initial={generated.result}/> : <aside className="tailor-side panel"><div className="tailor-side-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><span className="orbit-node node-one"/><span className="orbit-node node-two"/><span className="orbit-node node-three"/><span className="orbit-center"><WandSparkles size={25}/></span></div><h2>One role, thoughtfully prepared.</h2><p>See where your experience connects, make gaps clear, and shape a resume and cover letter for this opportunity.</p><div className="tailor-step"><span>01</span><div><strong>Compare evidence</strong><small>Requirements matched to CV details</small></div></div><div className="tailor-step"><span>02</span><div><strong>Shape your materials</strong><small>Editable role-specific drafts</small></div></div></aside>}
+  </div>;
+}
+
+export function TailoringEditor({ applicationId, initial }: { applicationId: string; initial: Result }) {
+  const [tab, setTab] = useState<"fit" | "resume" | "letter">("fit");
+  const [resumeDraft, setResumeDraft] = useState(initial.tailoredResume);
+  const [coverLetter, setCoverLetter] = useState(initial.coverLetter);
+  const [status, setStatus] = useState(""); const [saving, setSaving] = useState(false);
+  const strong = initial.requirements.filter((item) => item.fit === "strong").length;
+  const partial = initial.requirements.filter((item) => item.fit === "partial").length;
+  const gaps = initial.requirements.filter((item) => item.fit === "gap").length;
+
+  async function save() {
+    setSaving(true); setStatus("");
+    try {
+      const response = await fetch(`/api/tailor/${applicationId}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ tailoredResume: resumeDraft, coverLetter }) });
+      const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not save edits.");
+      setStatus("Your edits are saved.");
+    } catch (e) { setStatus(e instanceof Error ? e.message : "Could not save edits."); }
+    finally { setSaving(false); }
+  }
+
+  async function copy(text: string) {
+    try { await navigator.clipboard.writeText(text); setStatus("Copied to clipboard."); }
+    catch { setStatus("Clipboard access is unavailable in this browser."); }
+  }
+
+  return <section className="panel tailor-results">
+    <div className="results-heading"><div><div className="section-tag"><Check size={13}/> DRAFTS READY</div><h2>Role fit & tailored drafts</h2><p>{initial.summary}</p></div><Link href={`/applications/${applicationId}`} className="subtle-link">Saved role <ArrowRight size={14}/></Link></div>
+    <div className="fit-summary"><span className="fit-count strong-count"><b>{strong}</b> supported</span><span className="fit-count partial-count"><b>{partial}</b> partial</span><span className="fit-count gap-count"><b>{gaps}</b> gaps</span></div>
+    <div className="result-tabs" role="tablist" aria-label="Tailoring results"><button className={tab === "fit" ? "selected" : ""} onClick={() => setTab("fit")}>Role fit</button><button className={tab === "resume" ? "selected" : ""} onClick={() => setTab("resume")}>Tailored resume</button><button className={tab === "letter" ? "selected" : ""} onClick={() => setTab("letter")}>Cover letter</button></div>
+    {tab === "fit" && <div className="requirement-list">{initial.requirements.map((item, index) => <article className="requirement-card" key={`${item.requirement}-${index}`}><div className="requirement-top"><strong>{item.requirement}</strong><span className={`fit-pill ${item.fit}`}>{item.fit === "strong" ? "Supported" : item.fit === "partial" ? "Partial evidence" : "Gap"}</span></div><p><b>CV evidence:</b> {item.evidence || "No supporting evidence found."}</p><p><b>Suggestion:</b> {item.suggestion}</p></article>)}</div>}
+    {tab === "resume" && <DraftEditor label="Tailored resume draft" value={resumeDraft} onChange={setResumeDraft} onCopy={() => copy(resumeDraft)}/>}
+    {tab === "letter" && <DraftEditor label="Cover letter draft" value={coverLetter} onChange={setCoverLetter} onCopy={() => copy(coverLetter)}/>}
+    <div className="result-actions"><span className="save-status" role="status">{status}</span><button className="button button-primary button-small-main" onClick={save} disabled={saving}><Save size={15}/>{saving ? "Saving…" : "Save edits"}</button></div>
+  </section>;
+}
+
+function DraftEditor({ label, value, onChange, onCopy }: { label: string; value: string; onChange: (value: string) => void; onCopy: () => void }) {
+  return <div className="draft-editor"><div className="draft-label"><strong>{label}</strong><button className="copy-button" onClick={onCopy}><Copy size={14}/> Copy</button></div><textarea aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} rows={20}/></div>;
+}

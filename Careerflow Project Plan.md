@@ -61,9 +61,9 @@ Job seekers lose track of roles, repeat the same tailoring work, and may have tr
 
 1. The user creates an account and uploads a CV or pastes its text.
 2. Careerflow extracts the text and asks the user to confirm it looks right.
-3. The user adds a job description and saves the role.
-4. Careerflow analyzes the role against the confirmed CV and presents evidence, partial matches, and gaps.
-5. The user reviews the role-specific resume draft and creates or edits a cover letter.
+3. The first signed-in page asks the user to choose a CV, paste a job description, and add the role title and company.
+4. After the user confirms AI processing, Careerflow maps requirements to CV evidence and creates editable role-specific resume and cover letter drafts.
+5. The user reviews and edits the drafts; the role, analysis, and materials are saved to the tracker.
 6. The user updates the application status and dates as they apply and hear back.
 7. The tracker surfaces upcoming follow-up dates.
 
@@ -217,20 +217,22 @@ These are two connected but distinct parts of the first release:
    - Provide clear email/password sign-in and account-creation actions.
    - Skip testimonials, success rates, feature grids, and other promotional sections for the close-group release.
 
-2. **Authenticated product (`/dashboard` and app routes)**
-   - After sign-in, take users to their dashboard and personal application tracker.
-   - Use the sidebar and kanban-inspired board from the reference, with cards for application counts, recent roles, and upcoming follow-ups.
-   - Selecting a role opens its details, CV analysis, and cover letter workspace.
+2. **Authenticated product (`/tailor` and app routes)**
+   - After sign-in, take users directly to the role-tailoring workspace, the core job the product helps with.
+   - Let users choose an extracted CV, paste a job description, review evidence-based fit and genuine gaps, then edit a tailored resume and cover letter.
+   - Save each role and its drafts to the user's application tracker; selecting a saved role reopens the drafts.
+   - Keep the dashboard and kanban-inspired application board available as supporting workspace pages, with application counts and follow-ups.
    - Keep CV files and user-specific records behind authentication and authorization.
 
 ### Public and signed-in navigation
 
 - Public: Home, Log in, Sign up.
-- Signed in: Dashboard, Applications, My CV, Settings.
+- Signed in: Tailor for a role, Dashboard, Applications, My CV, Settings.
 - Sign-up and login use email and password. Users who are already signed in should go directly to the product workspace.
 
 ### MVP navigation proposal
 
+- Tailor for a role (first signed-in page)
 - Dashboard
 - Applications
 - My CV
