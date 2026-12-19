@@ -1,0 +1,27 @@
+import Link from "next/link";
+import { ArrowRight, Sparkles } from "lucide-react";
+
+export default function HomePage() {
+  return (
+    <main className="landing">
+      <header className="public-header">
+        <Link href="/" className="wordmark"><span className="brand-mark"><Sparkles size={17} /></span>careerflow</Link>
+        <nav className="public-nav" aria-label="Account">
+          <Link href="/login" className="text-link">Sign in</Link>
+          <Link href="/signup" className="button button-primary button-small">Create account <ArrowRight size={16} /></Link>
+        </nav>
+      </header>
+      <section className="welcome-hero">
+        <div className="eyebrow"><span className="status-dot" /> YOUR JOB SEARCH, IN MOTION</div>
+        <h1>Make your next move<br /><span>feel more manageable.</span></h1>
+        <p>Keep your applications organized and prepare for each role in one calm, focused workspace.</p>
+        <div className="hero-actions">
+          <Link href="/signup" className="button button-primary">Get started <ArrowRight size={18} /></Link>
+          <Link href="/login" className="button button-secondary">I already have an account</Link>
+        </div>
+        <div className="welcome-note"><span className="note-icon"><Sparkles size={17} /></span><span>Built for your real experience. Your applications stay yours.</span></div>
+      </section>
+      <footer className="landing-footer"><span className="wordmark footer-brand"><span className="brand-mark"><Sparkles size={14} /></span>careerflow</span><span>A thoughtful home for your job search.</span></footer>
+    </main>
+  );
+}
