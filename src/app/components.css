@@ -1,0 +1,6 @@
+.upload-progress-wrap{margin-top:16px;padding:14px;border:1px solid #e7ecf6;border-radius:11px;background:#fff}
+.upload-progress-label{display:flex;justify-content:space-between;gap:12px;margin-bottom:9px;font-size:11px;font-weight:700;color:#5e6c86}
+.upload-progress{height:8px;overflow:hidden;border-radius:99px;background:#e9eef9}
+.upload-progress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3972fa,#7164ed);transition:width .15s ease}
+.current-badge{background:#e6f8f0;color:#16805b}
+.previous-badge{background:#f0f2f6;color:#7d899d}

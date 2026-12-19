@@ -2,7 +2,7 @@
 
 ## 1. Product goal
 
-Help job seekers manage applications in one place and prepare a truthful, role-specific application from their existing experience. Careerflow should reduce repetitive work while leaving the user in control of every claim and every application.
+Help job seekers tailor a resume and cover letter to each role using their genuine experience, while keeping every application organized. Careerflow should reduce repetitive work while leaving the user in control of every claim and every application.
 
 ### Intended first user
 
@@ -12,7 +12,7 @@ An individual job seeker applying to several roles at once, with a CV and job de
 
 Job seekers lose track of roles, repeat the same tailoring work, and may have trouble distinguishing a real qualification gap from a weakly worded CV bullet.
 
-**Product promise:** Add a role and a CV, see where the evidence fits and where it does not, then create an editable application draft without making up experience.
+**Product promise:** Add a role and a base CV, understand the fit, and create an editable, role-specific resume and cover letter without making up experience.
 
 ## 3. MVP scope
 
@@ -35,12 +35,14 @@ Job seekers lose track of roles, repeat the same tailoring work, and may have tr
    - Separate demonstrated matches, partial/unclear evidence, and experience gaps.
    - Suggest edits that improve clarity and relevance while preserving the underlying facts.
    - Let the user inspect and edit suggestions before using them.
+   - Prepare an editable, role-specific resume draft for each application from the user’s base CV. Reorder and rephrase supported details; never add unsupported experience.
 
 4. **Cover letter drafting**
    - Generate a role-specific first draft from the job description and user-approved CV evidence.
    - Avoid asserting skills, results, qualifications, or interest that the user has not supplied.
    - Show which CV details support the draft; make the draft editable and copyable.
    - Allow regeneration with user-provided guidance, without losing the current draft.
+   - Save each tailored resume and cover letter draft with its application so the user can revise them independently for different roles.
 
 5. **Application detail and activity**
    - Keep the job description, analysis, cover letter, status, dates, and notes together for each role.
@@ -49,7 +51,7 @@ Job seekers lose track of roles, repeat the same tailoring work, and may have tr
 ### Explicitly out of MVP
 
 - Automatic application submission, email sending, or contacting employers.
-- Resume rewriting or export into formatted CV templates.
+- Export into polished, formatted CV templates (role-specific editable resume drafts are included; document styling/export can follow).
 - Interview question generation (planned follow-on feature).
 - Email/calendar integrations and automatic follow-up notifications.
 - Job-board scraping, browser extension, team accounts, recruiter tools, or paid plans.
@@ -61,7 +63,7 @@ Job seekers lose track of roles, repeat the same tailoring work, and may have tr
 2. Careerflow extracts the text and asks the user to confirm it looks right.
 3. The user adds a job description and saves the role.
 4. Careerflow analyzes the role against the confirmed CV and presents evidence, partial matches, and gaps.
-5. The user reviews suggestions and creates or edits a cover letter.
+5. The user reviews the role-specific resume draft and creates or edits a cover letter.
 6. The user updates the application status and dates as they apply and hear back.
 7. The tracker surfaces upcoming follow-up dates.
 
