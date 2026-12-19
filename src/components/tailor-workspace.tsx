@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
-import { ArrowRight, Check, Copy, FileText, Save, Sparkles, WandSparkles } from "lucide-react";
+import { ArrowRight, Check, Copy, Download, FileText, Save, Sparkles, WandSparkles } from "lucide-react";
 
 type ResumeOption = { id: string; file_name: string; parse_status: string };
 export type Requirement = { requirement: string; importance: "essential" | "preferred"; fit: "strong" | "partial" | "gap"; evidence: string; suggestion: string };
@@ -100,12 +100,40 @@ export function TailoringEditor({ applicationId, initial }: { applicationId: str
     <div className="fit-summary"><span className="fit-count strong-count"><b>{strong}</b> supported</span><span className="fit-count partial-count"><b>{partial}</b> partial</span><span className="fit-count gap-count"><b>{gaps}</b> gaps</span></div>
     <div className="result-tabs" role="tablist" aria-label="Tailoring results"><button className={tab === "fit" ? "selected" : ""} onClick={() => setTab("fit")}>Role fit</button><button className={tab === "resume" ? "selected" : ""} onClick={() => setTab("resume")}>Tailored resume</button><button className={tab === "letter" ? "selected" : ""} onClick={() => setTab("letter")}>Cover letter</button></div>
     {tab === "fit" && <div className="requirement-list">{initial.requirements.map((item, index) => <article className="requirement-card" key={`${item.requirement}-${index}`}><div className="requirement-top"><strong>{item.requirement}</strong><span className={`fit-pill ${item.fit}`}>{item.fit === "strong" ? "Supported" : item.fit === "partial" ? "Partial evidence" : "Gap"}</span></div><p><b>CV evidence:</b> {item.evidence || "No supporting evidence found."}</p><p><b>Suggestion:</b> {item.suggestion}</p></article>)}</div>}
-    {tab === "resume" && <DraftEditor label="Tailored resume draft" value={resumeDraft} onChange={setResumeDraft} onCopy={() => copy(resumeDraft)}/>}
-    {tab === "letter" && <DraftEditor label="Cover letter draft" value={coverLetter} onChange={setCoverLetter} onCopy={() => copy(coverLetter)}/>}
+    {tab === "resume" && <DraftEditor label="Tailored resume draft" value={resumeDraft} onChange={setResumeDraft} onCopy={() => copy(resumeDraft)} onDownload={() => downloadPdf(resumeDraft, "Tailored resume", setStatus)}/>}
+    {tab === "letter" && <DraftEditor label="Cover letter draft" value={coverLetter} onChange={setCoverLetter} onCopy={() => copy(coverLetter)} onDownload={() => downloadPdf(coverLetter, "Cover letter", setStatus)}/>}
     <div className="result-actions"><span className="save-status" role="status">{status}</span><button className="button button-primary button-small-main" onClick={save} disabled={saving}><Save size={15}/>{saving ? "Saving…" : "Save edits"}</button></div>
   </section>;
 }
 
-function DraftEditor({ label, value, onChange, onCopy }: { label: string; value: string; onChange: (value: string) => void; onCopy: () => void }) {
-  return <div className="draft-editor"><div className="draft-label"><strong>{label}</strong><button className="copy-button" onClick={onCopy}><Copy size={14}/> Copy</button></div><textarea aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} rows={20}/></div>;
+function downloadPdf(value: string, title: string, setStatus: (message: string) => void) {
+  const printWindow = window.open("", "_blank", "width=900,height=750");
+  if (!printWindow) { setStatus("Allow pop-ups for Careerflow, then try Download PDF again."); return; }
+  const safeTitle = escapeHtml(title);
+  const lines = value.split(/\r?\n/);
+  const firstNonEmptyLine = lines.findIndex((candidate) => candidate.trim());
+  const content = lines.map((raw, index) => {
+    const line = raw.trim();
+    if (!line) return '<div class="space"></div>';
+    const escaped = escapeHtml(line);
+    if (index === firstNonEmptyLine && line.length < 90) return `<h1>${escaped}</h1>`;
+    if (/^[A-Z][A-Z0-9 &/(),.'’\-:]{2,69}$/.test(line)) return `<h2>${escaped}</h2>`;
+    if (/^[•*-]\s+/.test(line)) return `<p class="bullet">${escaped.replace(/^[•*-]\s+/, "")}</p>`;
+    return `<p>${escaped}</p>`;
+  }).join("\n");
+  printWindow.document.open();
+  printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safeTitle}</title><style>
+    @page{size:A4;margin:18mm}*{box-sizing:border-box}body{margin:0;color:#1d2940;font:10.5pt/1.55 Arial,Helvetica,sans-serif}h1{font-size:19pt;line-height:1.2;margin:0 0 8pt;color:#18243a}h2{font-size:11pt;margin:18pt 0 6pt;padding-bottom:3pt;border-bottom:1px solid #dce3ee;color:#3158b8;break-after:avoid}p{white-space:pre-wrap;margin:0 0 5pt;orphans:3;widows:3}.bullet{padding-left:14pt;position:relative}.bullet:before{content:'•';position:absolute;left:3pt;color:#536fbb}.space{height:7pt}footer{margin-top:24pt;padding-top:7pt;border-top:1px solid #e2e7ef;color:#8792a6;font-size:8pt}@media screen{body{max-width:760px;margin:35px auto;padding:48px;background:#fff;box-shadow:0 5px 35px #15264a1a}}
+    </style></head><body>${content}<footer>Prepared with Careerflow · Review all details before submitting.</footer><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),250));</script></body></html>`);
+  printWindow.document.close();
+  setStatus("Print dialog opened. Choose Save as PDF to download your document.");
+}
+
+function escapeHtml(value: string) {
+  const replacements: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return value.replace(/[&<>"']/g, (character) => replacements[character] ?? character);
+}
+
+function DraftEditor({ label, value, onChange, onCopy, onDownload }: { label: string; value: string; onChange: (value: string) => void; onCopy: () => void; onDownload: () => void }) {
+  return <div className="draft-editor"><div className="draft-label"><strong>{label}</strong><div className="draft-actions"><button className="copy-button" onClick={onDownload}><Download size={14}/> Download PDF</button><button className="copy-button" onClick={onCopy}><Copy size={14}/> Copy</button></div></div><textarea aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} rows={20}/></div>;
 }
