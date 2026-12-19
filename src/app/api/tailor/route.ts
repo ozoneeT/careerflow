@@ -41,6 +41,8 @@ export async function POST(request: Request) {
   const { data: resume } = await supabase.from("resumes").select("id, extracted_text, parse_status").eq("id", resumeId).single();
   if (!resume || resume.parse_status !== "ready" || !resume.extracted_text) return NextResponse.json({ error: "Choose a CV with extracted text. Upload or extract a CV first." }, { status: 400 });
 
+  let stage = "AI analysis";
+  let applicationId: string | null = null;
   try {
     const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
     const response = await openai.responses.create({
@@ -76,11 +78,14 @@ export async function POST(request: Request) {
     try { result = JSON.parse(resultCall.arguments); } catch { throw new Error("The AI returned an unreadable result. Please try again."); }
     if (!isTailoringResult(result)) throw new Error("The AI returned an incomplete result. Please try again.");
 
+    stage = "saving application";
     const { data: application, error: applicationError } = await supabase.from("applications").insert({
       title, company, description: jobDescription, status: "preparing",
     }).select("id").single();
     if (applicationError || !application) throw new Error("Could not save this role to your applications.");
+    applicationId = application.id;
 
+    stage = "saving analysis";
     const matches = result.requirements.filter((item) => item.fit === "strong");
     const gaps = result.requirements.filter((item) => item.fit === "gap");
     const { error: analysisError } = await supabase.from("analyses").insert({
@@ -93,18 +98,34 @@ export async function POST(request: Request) {
       tailored_resume: result.tailoredResume,
       summary: result.summary,
     });
-    if (analysisError) throw new Error("The role was saved, but its analysis could not be saved.");
+    if (analysisError) {
+      console.error("Careerflow analysis save failed", { code: analysisError.code, message: analysisError.message, details: analysisError.details, hint: analysisError.hint });
+      const missingDraftColumns = ["PGRST204", "42703"].includes(analysisError.code ?? "") || /tailored_resume|summary/i.test(`${analysisError.message} ${analysisError.details ?? ""}`);
+      if (missingDraftColumns) {
+        return NextResponse.json({
+          error: "The role was saved, but Supabase is missing the new analysis fields. In Supabase SQL Editor, run supabase/migrations/202612190002_tailored_resume.sql, then try tailoring again.",
+          stage,
+          applicationId,
+        }, { status: 500 });
+      }
+      return NextResponse.json({ error: `The role was saved, but Supabase couldn’t save its analysis (${analysisError.code || "database error"}).`, stage, applicationId }, { status: 500 });
+    }
 
+    stage = "saving cover letter";
     const { error: letterError } = await supabase.from("cover_letters").upsert({
       application_id: application.id,
       body: result.coverLetter,
       supporting_evidence: result.supportingEvidence,
     }, { onConflict: "user_id,application_id" });
-    if (letterError) throw new Error("The role and resume draft were saved, but the cover letter could not be saved.");
+    if (letterError) {
+      console.error("Careerflow cover letter save failed", { code: letterError.code, message: letterError.message, details: letterError.details, hint: letterError.hint });
+      return NextResponse.json({ error: `The role and analysis were saved, but Supabase couldn’t save the cover letter (${letterError.code || "database error"}).`, stage, applicationId }, { status: 500 });
+    }
 
     return NextResponse.json({ applicationId: application.id, result });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Careerflow couldn’t prepare these drafts right now.";
-    return NextResponse.json({ error: message }, { status: 502 });
+    console.error("Careerflow tailoring request failed", { stage, message });
+    return NextResponse.json({ error: message, stage, applicationId }, { status: 502 });
   }
 }

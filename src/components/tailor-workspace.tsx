@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { ArrowRight, Check, Copy, FileText, Save, Sparkles, WandSparkles } from "lucide-react";
 
 type ResumeOption = { id: string; file_name: string; parse_status: string };
@@ -13,16 +13,27 @@ export function TailorWorkspace({ resumes }: { resumes: ResumeOption[] }) {
   const [generated, setGenerated] = useState<Generated | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [savedApplicationId, setSavedApplicationId] = useState("");
+  const [progressStep, setProgressStep] = useState(0);
+
+  useEffect(() => {
+    if (!busy) return;
+    const timer = window.setInterval(() => setProgressStep((step) => Math.min(step + 1, 3)), 4500);
+    return () => window.clearInterval(timer);
+  }, [busy]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setGenerated(null);
+    event.preventDefault(); setBusy(true); setError(""); setSavedApplicationId(""); setProgressStep(0); setGenerated(null);
     const form = new FormData(event.currentTarget);
     try {
       const response = await fetch("/api/tailor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
         title: form.get("title"), company: form.get("company"), jobDescription: form.get("jobDescription"), resumeId: form.get("resumeId"), consent: form.get("consent") === "on",
       }) });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not prepare this application.");
+      if (!response.ok) {
+        setSavedApplicationId(typeof data.applicationId === "string" ? data.applicationId : "");
+        throw new Error(data.error || "Could not prepare this application.");
+      }
       setGenerated(data as Generated);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not prepare this application."); }
     finally { setBusy(false); }
@@ -39,12 +50,25 @@ export function TailorWorkspace({ resumes }: { resumes: ResumeOption[] }) {
         <div className="form-row"><div className="field"><label htmlFor="title">Job title</label><input id="title" name="title" placeholder="e.g. Product Designer" maxLength={160} required/></div><div className="field"><label htmlFor="company">Company</label><input id="company" name="company" placeholder="e.g. Northstar Studio" maxLength={160} required/></div></div>
         <div className="field"><label htmlFor="jobDescription">Job description</label><textarea id="jobDescription" name="jobDescription" placeholder="Paste the full job description here…" rows={10} maxLength={30000} required/></div>
         <label className="consent-row"><input type="checkbox" name="consent" required/><span>I understand the selected CV text and job description will be sent to OpenAI to prepare these drafts.</span></label>
-        <button className="button button-primary tailor-submit" type="submit" disabled={busy}>{busy ? <><span className="button-spinner"/> Reading the role and tailoring…</> : <>Tailor my application <ArrowRight size={17}/></>}</button>
+        <button className="button button-primary tailor-submit" type="submit" disabled={busy}>{busy ? <><span className="button-spinner"/> Careerflow is working…</> : <>Tailor my application <ArrowRight size={17}/></>}</button>
         <p className="grounding-note"><Sparkles size={14}/> Your drafts use your CV as their source. Gaps stay visible; experience is never invented.</p>
       </form>
     </section>
-    {generated ? <TailoringEditor key={generated.applicationId} applicationId={generated.applicationId} initial={generated.result}/> : <aside className="tailor-side panel"><div className="tailor-side-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><span className="orbit-node node-one"/><span className="orbit-node node-two"/><span className="orbit-node node-three"/><span className="orbit-center"><WandSparkles size={25}/></span></div><h2>One role, thoughtfully prepared.</h2><p>See where your experience connects, make gaps clear, and shape a resume and cover letter for this opportunity.</p><div className="tailor-step"><span>01</span><div><strong>Compare evidence</strong><small>Requirements matched to CV details</small></div></div><div className="tailor-step"><span>02</span><div><strong>Shape your materials</strong><small>Editable role-specific drafts</small></div></div></aside>}
+    {generated ? <TailoringEditor key={generated.applicationId} applicationId={generated.applicationId} initial={generated.result}/> : busy ? <TailoringProgress step={progressStep}/> : error ? <aside className="tailor-side panel tailor-error-panel"><span className="tailor-icon"><FileText size={18}/></span><h2>We hit a snag while saving</h2><p>{error}</p>{savedApplicationId && <Link href={`/applications/${savedApplicationId}`} className="subtle-link">Open the saved role <ArrowRight size={14}/></Link>}<small>Your CV and job details are still here. You can fix the issue and try again.</small></aside> : <aside className="tailor-side panel"><div className="tailor-side-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><span className="orbit-node node-one"/><span className="orbit-node node-two"/><span className="orbit-node node-three"/><span className="orbit-center"><WandSparkles size={25}/></span></div><h2>One role, thoughtfully prepared.</h2><p>See where your experience connects, make gaps clear, and shape a resume and cover letter for this opportunity.</p><div className="tailor-step"><span>01</span><div><strong>Compare evidence</strong><small>Requirements matched to CV details</small></div></div><div className="tailor-step"><span>02</span><div><strong>Shape your materials</strong><small>Editable role-specific drafts</small></div></div></aside>}
   </div>;
+}
+
+const tailoringStages = ["Reading your CV", "Matching experience to role requirements", "Preparing your tailored resume", "Drafting your cover letter"];
+
+function TailoringProgress({ step }: { step: number }) {
+  return <aside className="tailoring-progress-card panel" role="status" aria-live="polite">
+    <div className="scan-preview" aria-hidden="true"><div className="scan-paper"><span/><span/><span/><span/><span/><span/></div><div className="scan-light"/><span className="scan-sparkle sparkle-one">✦</span><span className="scan-sparkle sparkle-two">✦</span></div>
+    <div className="section-tag"><span className="thinking-dots"><i/><i/><i/></span> CAREERFLOW AI</div>
+    <h2>{tailoringStages[step]}<span className="ellipsis-animate">…</span></h2>
+    <p>We’re comparing the job description with your CV and preparing drafts based on your experience.</p>
+    <div className="progress-stage-list">{tailoringStages.map((label, index) => <div key={label} className={`progress-stage${index < step ? " done" : index === step ? " current" : ""}`}><span className="progress-stage-icon">{index < step ? <Check size={12}/> : index === step ? <span/> : <i/>}</span>{label}</div>)}</div>
+    <small>This can take a little while. Keep this page open while we finish.</small>
+  </aside>;
 }
 
 export function TailoringEditor({ applicationId, initial }: { applicationId: string; initial: Result }) {
