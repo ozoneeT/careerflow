@@ -1,11 +1,12 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, Sparkles } from "lucide-react";
 
 export default function HomePage() {
   return (
     <main className="landing">
       <header className="public-header">
-        <Link href="/" className="wordmark"><span className="brand-mark"><Sparkles size={17} /></span>careerflow</Link>
+        <Link href="/" className="wordmark" aria-label="Careerflow home"><Image src="/careerflow-logo.svg" alt="Careerflow" width={156} height={40} priority /></Link>
         <nav className="public-nav" aria-label="Account">
           <Link href="/login" className="text-link">Sign in</Link>
           <Link href="/signup" className="button button-primary button-small">Create account <ArrowRight size={16} /></Link>
@@ -21,7 +22,7 @@ export default function HomePage() {
         </div>
         <div className="welcome-note"><span className="note-icon"><Sparkles size={17} /></span><span>Built for your real experience. Your applications stay yours.</span></div>
       </section>
-      <footer className="landing-footer"><span className="wordmark footer-brand"><span className="brand-mark"><Sparkles size={14} /></span>careerflow</span><span>A thoughtful home for your job search.</span></footer>
+      <footer className="landing-footer"><span className="wordmark footer-brand"><Image src="/careerflow-logo.svg" alt="Careerflow" width={126} height={32} /></span><span>A thoughtful home for your job search.</span></footer>
     </main>
   );
 }

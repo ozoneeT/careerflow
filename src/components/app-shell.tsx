@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { BriefcaseBusiness, FileText, LayoutDashboard, LogOut, Settings, Sparkles, Plus, Bell } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -21,7 +22,7 @@ export function AppShell({ email, children }: { email: string; children: React.R
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <Link href="/dashboard" className="wordmark"><span className="brand-mark"><Sparkles size={16} /></span>careerflow</Link>
+      <Link href="/dashboard" className="wordmark" aria-label="Careerflow dashboard"><Image src="/careerflow-logo.svg" alt="Careerflow" width={156} height={40} priority /></Link>
       <div className="side-label">Workspace</div>
       <nav className="side-nav" aria-label="Workspace navigation">
         {nav.map(({ href, label, icon: Icon }) => <Link key={href} href={href} className={pathname === href ? "active" : ""}><Icon size={17} />{label}</Link>)}

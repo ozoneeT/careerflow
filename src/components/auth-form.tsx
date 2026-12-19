@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = { mode: "login" | "signup" };
@@ -40,7 +41,7 @@ export function AuthForm({ mode }: Props) {
   return (
     <main className="auth-wrap">
       <aside className="auth-side">
-        <Link href="/" className="wordmark"><span className="brand-mark"><Sparkles size={17} /></span>careerflow</Link>
+        <Link href="/" className="wordmark" aria-label="Careerflow home"><Image src="/careerflow-logo.svg" alt="Careerflow" width={156} height={40} priority /></Link>
         <div className="auth-message"><h1>Your next chapter starts with a little more clarity.</h1><p>Bring your applications, role notes, and preparation together in one thoughtful workspace.</p></div>
         <div className="auth-side-foot">A calmer way to move through your job search.</div>
       </aside>
