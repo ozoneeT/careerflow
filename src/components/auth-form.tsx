@@ -23,7 +23,7 @@ export function AuthForm({ mode }: Props) {
     try {
       const supabase = createClient();
       if (signup) {
-        const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/careerflow/auth/callback` } });
         if (error) throw error;
         if (!data.session) { setSuccess(true); setMessage("Check your email to confirm your account, then come back here to sign in."); }
         else router.push("/tailor");

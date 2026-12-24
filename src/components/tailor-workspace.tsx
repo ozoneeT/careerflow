@@ -26,7 +26,7 @@ export function TailorWorkspace({ resumes }: { resumes: ResumeOption[] }) {
     event.preventDefault(); setBusy(true); setError(""); setSavedApplicationId(""); setProgressStep(0); setGenerated(null);
     const form = new FormData(event.currentTarget);
     try {
-      const response = await fetch("/api/tailor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
+      const response = await fetch("/careerflow/api/tailor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
         title: form.get("title"), company: form.get("company"), jobDescription: form.get("jobDescription"), resumeId: form.get("resumeId"), pageTarget: form.get("pageTarget"), consent: form.get("consent") === "on",
       }) });
       const data = await response.json();
